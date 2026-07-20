@@ -95,6 +95,12 @@ JSON:
 JSON.pretty_generate(my_hash_or_array)
 ```
 
+# Restart Phusion Passenger
+
+```
+touch tmp/restart.txt
+```
+
 # Hotwire Resources
 
 [GoRails - How to use Hotwire](https://www.youtube.com/watch?v=Qp6sxgjA-xY&feature=emb_logo)
