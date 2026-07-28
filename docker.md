@@ -157,6 +157,14 @@ docker compose up
 `aws ecr get-login-password --region [FALCON_AWS_REGION] --profile [FALCON_AWS_PROFILE] | docker login --username AWS --password-stdin [FALCON_AWS_ACCOUNT_ID].dkr.ecr.[FALCON_AWS_REGION].amazonaws.com`
 
 
+# Health checks on failing containers
+
+```
+docker inspect --format='{{json .State.Health}}' app_docker-frontend-1
+{"Status":"unhealthy","FailingStreak":54,"Log":[{"Start":"2026-07-21T21:30:23.23383031Z","End":"2026-07-21T21:30:23.295447565Z","ExitCode":1,"Output":"wget: can't connect to remote host: Connection refused\n"},{"Start":"2026-07-21T21:30:38.29664358Z","End":"2026-07-21T21:30:38.348626452Z","ExitCode":1,"Output":"wget: can't connect to remote host: Connection refused\n"},{"Start":"2026-07-21T21:30:53.350087451Z","End":"2026-07-21T21:30:53.418184496Z","ExitCode":1,"Output":"wget: can't connect to remote host: Connection refused\n"},{"Start":"2026-07-21T21:31:08.421369204Z","End":"2026-07-21T21:31:08.491705126Z","ExitCode":1,"Output":"wget: can't connect to remote host: Connection refused\n"},{"Start":"2026-07-21T21:31:23.493161907Z","End":"2026-07-21T21:31:23.559414903Z","ExitCode":1,"Output":"wget: can't connect to remote host: Connection refused\n"}]}
+```
+
+
 
 # Docker log searching
 

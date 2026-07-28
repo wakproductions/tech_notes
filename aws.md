@@ -26,6 +26,7 @@ To use for one-time:
 
 ### Checking the IAM user name of the current profile
 
+`aws sts get-caller-identity`
 `aws sts get-caller-identity --profile falcon`
 
 ### Switching AWS profile from the default
