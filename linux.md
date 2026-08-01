@@ -449,6 +449,150 @@ $ sudo mkfs -t ext4 /dev/xvdb
 $ sudo mount /dev/xvdb /pgdata
 ```
 
+### Set up new HDD ###
+
+Determine path of disk in /dev: `sudo lshw -C disk`
+
+Partition using parted (fdisk has a 2TB limit in size)
+`sudo parted /dev/sdb`
+`(parted) mklabel gpt` # Make it a GPT vs MBR partition
+`(parted) unit TB` # set the units for formatting
+`(parted) mkpart` # make the partition
+`(parted) print`
+
+``` example
+(parted) print
+Error: /dev/sdc: unrecognised disk label
+Model: ATA ST8000DM004-2U91 (scsi)
+Disk /dev/sdc: 8002GB
+Sector size (logical/physical): 512B/4096B
+Partition Table: unknown
+Disk Flags:
+(parted) mklabel gpt
+(parted) print
+Model: ATA ST8000DM004-2U91 (scsi)
+Disk /dev/sdc: 8002GB
+Sector size (logical/physical): 512B/4096B
+Partition Table: gpt
+Disk Flags:
+
+Number  Start  End  Size  File system  Name  Flags
+
+(parted) unit TB
+(parted) mkpart
+Partition name?  []?
+File system type?  [ext2]? ext4
+Start? 0
+End? 100%
+(parted)
+```
+
+Format the hard drive: `sudo mkfs -t ext4 /dev/sdb1`
+sdb1 is the partition on sdb
+
+User `blkid` or `ls dev` to get the hardware ids for fstab
+```
+$ sudo blkid
+/dev/sdb1: UUID="c32989e3-5a61-445c-92e4-bcbd700fe67e" BLOCK_SIZE="4096" TYPE="ext4" PARTLABEL="primary" PARTUUID="03559fa6-b5c4-49dc-9b74-b50b5e724f69"
+/dev/mapper/ubuntu--vg-ubuntu--lv: UUID="7cbbf2fe-2aa9-4cfa-a846-9bd5cb4ab611" BLOCK_SIZE="4096" TYPE="ext4"
+/dev/sda2: UUID="b31b6bb1-754f-4557-b815-7a5bed5dfb4c" BLOCK_SIZE="4096" TYPE="ext4" PARTUUID="ff4caa7d-af19-46fc-8b67-8afb549a9406"
+/dev/sda3: UUID="orRXXb-Jvr6-4Y6n-lTB2-fX9n-d3MM-qcHePA" TYPE="LVM2_member" PARTUUID="92bca20b-49cc-43cb-b71b-5983df259168"
+/dev/loop1: TYPE="squashfs"
+/dev/loop8: TYPE="squashfs"
+/dev/loop6: TYPE="squashfs"
+/dev/loop4: TYPE="squashfs"
+/dev/loop2: TYPE="squashfs"
+/dev/loop0: TYPE="squashfs"
+/dev/loop9: TYPE="squashfs"
+/dev/sdc1: UUID="01657f68-5941-48c1-9cb8-6e21917b7b34" BLOCK_SIZE="4096" TYPE="ext4" PARTUUID="840ecb38-4374-4be8-964b-36e3bd0828b9"
+/dev/loop7: TYPE="squashfs"
+/dev/sda1: PARTUUID="ef489dd1-ab74-4d3b-b843-344d505f7866"
+/dev/loop5: TYPE="squashfs"
+/dev/loop3: TYPE="squashfs"
+/dev/loop10: TYPE="squashfs"
+
+ls -l /dev/disk/by-id/
+lrwxrwxrwx 1 root root 10 Jul 14 01:49 ata-ST8000DM004-2U9188_ZR16HG98-part1 -> ../../sdc1
+```
+
+Important Safety Step: Before restarting your computer, always run `sudo findmnt --verify` or `sudo mount -a`. If there is a typo in your fstab, these commands will catch it and prevent your system from failing to boot.
+
+
+Get drives and file system types:
+```
+lsblk -o NAME,FSTYPE,SIZE,MOUNTPOINTS,TYPE
+
+NAME                      FSTYPE        SIZE MOUNTPOINTS             TYPE
+loop0                     squashfs    105.1M /snap/core/17284        loop
+loop1                     squashfs    105.2M /snap/core/17292        loop
+loop2                     squashfs     55.5M /snap/core18/2979       loop
+loop3                     squashfs     55.5M /snap/core18/2999       loop
+loop4                     squashfs     63.8M /snap/core20/2769       loop
+loop5                     squashfs     63.8M /snap/core20/2866       loop
+loop6                     squashfs     91.9M /snap/lxd/38688         loop
+loop7                     squashfs     92.2M /snap/lxd/40111         loop
+loop8                     squashfs     38.7M /snap/postgresql10/47   loop
+loop9                     squashfs     49.3M /snap/snapd/26865       loop
+loop10                    squashfs     50.1M /snap/snapd/27406       loop
+sda                                   894.3G                         disk
+├─sda1                                    1M                         part
+├─sda2                    ext4            1G /boot                   part
+└─sda3                    LVM2_member 893.3G                         part
+  └─ubuntu--vg-ubuntu--lv ext4        893.2G /                       lvm
+sdb                                     7.3T                         disk
+└─sdb1                    ext4          7.3T /mnt/storage_a          part
+sdc                                     7.3T                         disk
+└─sdc1                    ext4          7.3T /mnt/ciaostella_share   part
+sdd                                     4.5T                         disk
+└─sdd1                    ext4          4.5T /media/ciaostella_share part
+
+$ df -Th
+Filesystem                        Type   Size  Used Avail Use% Mounted on
+tmpfs                             tmpfs  784M  4.1M  780M   1% /run
+/dev/mapper/ubuntu--vg-ubuntu--lv ext4   879G  622G  219G  75% /
+tmpfs                             tmpfs  3.9G   16K  3.9G   1% /dev/shm
+tmpfs                             tmpfs  5.0M     0  5.0M   0% /run/lock
+/dev/sda2                         ext4   974M  259M  648M  29% /boot
+/dev/sdc1                         ext4   7.3T  2.0T  4.9T  29% /mnt/ciaostella_share
+/dev/sdb1                         ext4   7.3T  2.6T  4.4T  38% /mnt/storage_a
+tmpfs                             tmpfs  784M  4.0K  784M   1% /run/user/1000
+/dev/sdd1                         ext4   4.6T  2.7T  1.6T  63% /media/ciaostella_share
+
+
+
+```
+
+
+
+
+
+
+
+#### Mount/Unmount Drive in Linux ####
+
+To unmount:
+```
+lsblk
+
+sudo umount /media/my/mount/name
+# or
+sudo umount /dev/sdb1
+
+# power down the USB drive
+udisksctl power-off -b /dev/sdb
+
+# if busy error, find the culprit 
+lsof /media/user/usb
+#perform lazy unmount to detach filesystem immediately
+sudo umount -l /dev/sdb1
+ ```
+
+remount drive:
+```
+sudo mount /dev/sdb1 /media/my/mount/name
+```
+
+
 ### Find files containing text
 
 `find /etc -type f -print | xargs grep "DocumentRoot"`
@@ -547,7 +691,7 @@ ssh -L local_port:remote_address:remote_port username@server.com
 
 ### systemctl
 
-Get list of processes
+Get list/status of processes
 ```
 systemctl list-unit-files | grep enabled
 
@@ -617,10 +761,6 @@ https://dev.to/rpalo/bash-brackets-quick-reference-4eh6
 `echo $(date +'%m/%d/%Y')`
 
 
-# Cron log file at
-`/var/log/syslog`
-
-
 # WSL Compact Drives
 
 ```
@@ -668,3 +808,51 @@ Mem:             16G        1.5G         14G         28M        555M         15G
 Swap:           4.3G          0B        4.3G
 D
 ```
+
+
+## Linux Disk Health Monitoring Tools ##
+
+````
+sudo apt install smartmontools
+sudo smartctl -A /dev/sdd
+
+wkotzan@ciaostella:~$ lsusb
+Bus 002 Device 006: ID 0bc2:2032 Seagate RSS LLC Expansion HDD
+Bus 002 Device 001: ID 1d6b:0003 Linux Foundation 3.0 root hub
+Bus 001 Device 003: ID 0c45:672e Microdia USB DEVICE
+Bus 001 Device 002: ID 0bda:b832 Realtek Semiconductor Corp. 802.11ac WLAN Adapter
+Bus 001 Device 001: ID 1d6b:0002 Linux Foundation 2.0 root hub
+wkotzan@ciaostella:~$ sudo smartctl -d scsi -T permissive -x -A /dev/sdd
+smartctl 7.2 2020-12-30 r5155 [x86_64-linux-5.15.0-185-generic] (local build)
+Copyright (C) 2002-20, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF INFORMATION SECTION ===
+Vendor:               Seagate
+Product:              Expansion HDD
+Revision:             0003
+Compliance:           SPC-4
+User Capacity:        8,001,563,221,504 bytes [8.00 TB]
+Logical block size:   512 bytes
+Physical block size:  4096 bytes
+Logical Unit id:      0x5000000000000001
+Serial number:        00000000NT1H56NB
+Device type:          disk
+Local Time is:        Thu Jul 16 04:08:39 2026 EDT
+SMART support is:     Available - device has SMART capability.
+SMART support is:     Disabled
+Temperature Warning:  Disabled or Not Supported
+Read Cache is:        Enabled
+Writeback Cache is:   Enabled
+
+=== START OF READ SMART DATA SECTION ===
+SMART Health Status: OK
+Current Drive Temperature:     0 C
+Drive Trip Temperature:        0 C
+
+Error Counter logging not supported
+
+Device does not support Self Test logging
+Device does not support Background scan results logging
+```
+
+SMART monitoring wasn't turned on initially:

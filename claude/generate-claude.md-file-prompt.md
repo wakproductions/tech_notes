@@ -1,6 +1,6 @@
 Analyze this codebase and create a CLAUDE.md file following these principles:
 
-1. Keep it under 300 lines total - focus on universally applicable information.
+1. Keep it under 325 lines total - focus on universally applicable information.
 2. Cover the essentials: WHAT (tech stack, project structure), WHY (purpose), and HOW (build/test commands)
 3. Use progressive disclosure: instead of including all instructions, create a brief index pointing to other markdown files in .claude/docs/ for specialized topics.
 4. Assume I will use linters for code style - don't include formatting guidelines

@@ -15,6 +15,15 @@ bundle update --bundler
 ```
 
 
+## Clear the Rails cache
+```
+rails tmp:cache:clear
+```
+If that doesn't work, go into console:
+```ruby
+Rails.cache.clear
+```
+
 
 ## Change the Logger to STDOUT
 
