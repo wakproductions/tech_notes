@@ -123,3 +123,93 @@ New Settings:
   ]
 }
 ```
+
+
+# Tagging and pushing to registry/ECR - using no-expiration keys
+
+
+### Create tags for Docker repo
+
+```
+docker tag moser-inc/ai-chatbot-rails:latest aichatbotregistry.azurecr.io/moser-inc/ai-chatbot-rails:latest
+docker tag moser-inc/ai-chatbot-rails:latest aichatbotregistry.azurecr.io/moser-inc/ai-chatbot-rails:v0.0.<datetimestamp>
+
+docker push aichatbotregistry.azurecr.io/moser-inc/ai-chatbot-rails:latest
+docker push aichatbotregistry.azurecr.io/moser-inc/ai-chatbot-rails:v.0.0.2
+```
+
+### Pull the Docker repo
+
+```
+docker pull aichatbotregistry.azurecr.io/moser-inc/ai-chatbot-rails:latest
+```
+
+### Run it
+
+```
+docker compose up
+```
+
+
+# Tagging and pushing to registry/ECR using rotating key
+
+`aws ecr get-login-password --region [AWS_REGION] --profile [AWS_PROFILE] | docker login --username AWS --password-stdin [AWS_ACCOUNT_ID].dkr.ecr.[AWS_REGION].amazonaws.com`
+`aws ecr get-login-password --region [FALCON_AWS_REGION] --profile [FALCON_AWS_PROFILE] | docker login --username AWS --password-stdin [FALCON_AWS_ACCOUNT_ID].dkr.ecr.[FALCON_AWS_REGION].amazonaws.com`
+
+
+# Health checks on failing containers
+
+```
+docker inspect --format='{{json .State.Health}}' app_docker-frontend-1
+{"Status":"unhealthy","FailingStreak":54,"Log":[{"Start":"2026-07-21T21:30:23.23383031Z","End":"2026-07-21T21:30:23.295447565Z","ExitCode":1,"Output":"wget: can't connect to remote host: Connection refused\n"},{"Start":"2026-07-21T21:30:38.29664358Z","End":"2026-07-21T21:30:38.348626452Z","ExitCode":1,"Output":"wget: can't connect to remote host: Connection refused\n"},{"Start":"2026-07-21T21:30:53.350087451Z","End":"2026-07-21T21:30:53.418184496Z","ExitCode":1,"Output":"wget: can't connect to remote host: Connection refused\n"},{"Start":"2026-07-21T21:31:08.421369204Z","End":"2026-07-21T21:31:08.491705126Z","ExitCode":1,"Output":"wget: can't connect to remote host: Connection refused\n"},{"Start":"2026-07-21T21:31:23.493161907Z","End":"2026-07-21T21:31:23.559414903Z","ExitCode":1,"Output":"wget: can't connect to remote host: Connection refused\n"}]}
+```
+
+
+
+# Docker log searching
+
+To page back through Docker logs for historical activity, you can use built-in Docker CLI flags to filter by date or scroll page-by-page using Linux text utilities.
+## Method 1: Filter by Time (Most Efficient)
+Instead of scrolling through millions of lines, use the --since and --until flags. Docker parses timestamps automatically. [1]
+
+* Find activity from exactly 3 days ago:
+  docker logs --since 72h <container_id>
+* Find activity between two specific dates:
+  docker logs --since "2026-07-10" --until "2026-07-12" <container_id>
+* Combine time filtering with keyword search (e.g., looking for "Error"):
+  docker logs --since "2026-07-01" <container_id> | grep -i "error" [2, 3]
+
+## Method 2: Page Through Logs Interactively
+To read through logs at your own pace like a book, pipe the output into less. This prevents your terminal from freezing and lets you scroll up and down.
+docker logs <container_id> 2>&1 | less [4]
+Key commands inside less:
+
+* Spacebar: Page down
+* b: Page up
+* g: Go to the very beginning of the logs
+* G: Go to the very end of the logs
+* /keyword: Search forward for a specific term (press n to find the next match)
+
+Note: The 2>&1 is critical because it merges standard error (stderr) into standard output (stdout), ensuring you see all errors while paging. [5, 6]
+## The "Months Ago" Catch: Did Your Logs Survive?
+If you are looking for activity from months ago, whether you can find it depends completely on your log rotation policy:
+
+* If you configured max-file: Docker only keeps the number of files you specified. Older logs are permanently deleted to save disk space.
+* If you didn't configure log rotation: The data is likely still there in the massive raw JSON file on your host, but running docker logs on a multi-gigabyte file might temporarily freeze your terminal or crash your SSH session. In this scenario, parse the raw file directly via the host:
+  sudo grep "2026-05" /var/lib/docker/containers/<id>/<id>-json.log | less [7, 8]
+
+------------------------------
+If you find that your logs are missing due to rotation, let me know if you want to:
+
+* Set up an open-source tool like Grafana Loki or Logstash to store logs indefinitely outside the container.
+* Learn how to write logs to a compressed, persistent archive directory on your host before Docker deletes them.
+
+
+[1] [https://www.howtogeek.com](https://www.howtogeek.com/devops/how-to-monitor-docker-container-logs/)
+[2] [https://techcommunity.microsoft.com](https://techcommunity.microsoft.com/blog/appsonazureblog/a-better-way-to-view-logs-in-kudu-for-azure-app-service-on-linux/4530934)
+[3] [https://openobserve.ai](https://openobserve.ai/blog/log-searching-and-filtering/)
+[4] [https://betterstack.com](https://betterstack.com/community/guides/logging/docker-logs/)
+[5] [https://signoz.io](https://signoz.io/guides/docker-logs-grep/)
+[6] [https://last9.io](https://last9.io/blog/crontab-logs/)
+[7] [https://dev.to](https://dev.to/tejastn10/managing-docker-logs-and-preventing-log-overflows-on-servers-2o3p)
+[8] [https://www.docker.com](https://www.docker.com/blog/capturing-logs-in-docker-desktop/)
