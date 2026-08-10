@@ -856,3 +856,8 @@ Device does not support Background scan results logging
 ```
 
 SMART monitoring wasn't turned on initially:
+
+
+# Network Traffic Monitoring Utility
+
+`sudo apt update && sudo apt install nload -y`
