@@ -57,3 +57,7 @@ ffmpeg -i input_video.mp4 -vn -ab 320k -ar 44100 -ac 2 output_audio.mp3
 
 ffmpeg -i TOP\ 20\ SOUND\ EFFECTS\ YOUTUBERS\ USE\ IN\ 2022\ \(ROYALTY\ FREE\)\ \[V0Dbq0OfxnU\].mkv -c:a copy "TOP 20 SOUND EFFECTS YOUTUBERS USE IN 2022 (ROYALTY FREE) [V0Dbq0OfxnU].opus"
 ```
+
+## Convert WAV to MP3
+
+ffmpeg -i input.wav -codec:a libmp3lame -qscale:a 2 output.mp3
