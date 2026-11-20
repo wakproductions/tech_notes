@@ -282,6 +282,24 @@ Tail in follow mode (`-f`) for 50 lines
 tail -f -n 50
 ```
 
+See the middle:
+```
+tail -c +5000M large_file.log | head -n 100
+```
+
+Use `less` then type `50%` then hit `p`
+
+Truncate: `truncate -s 0 /var/deploy/boat_automation/shared/log/production.log`
+
+### log navigation tool `lnav`
+
+the hotkeys that seemed useful in lnav were I , p and P .
+
+I toggled between histogram and logs without losing temporal location.
+p attempted to parse important info from the logs, which helped read stacktraces.
+P prettyprinted things so JSON-like structures got multi-lined (edited) 
+? will tell you all 9000 hotkeys
+
 ### Symbolic links `ln`
 
 Create symbolic link:
@@ -345,12 +363,14 @@ $ du -sh log
  82M	log
  
 $ du -sh * 
- 
 ```
+
+Skip the permission denied errors
+`$ du -h -d1 / 2> >(grep -v "du: cannot") | sort -k 2`
+
+
 ```
 $ ncdu
-```
-```
 Development$ du -mh ./ | sort -nr | head -n 20
 1004K	.//telnyx_omega_pricing/deps/idna/src
 968K	.//telnyx_omega_pricing/node_modules/babel-runtime
@@ -570,6 +590,9 @@ Locations of service configuration that can be run
 
 Useful commands
 ```
+sudo systemctl list-units --type=service --all
+sudo systemctl list-units --type=service --state=running
+
 systemctl --user start my-service.service
 systemctl --user stop my-service.service
 systemctl --user restart my-service.service

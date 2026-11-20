@@ -25,3 +25,18 @@ Esc + gg + dG
 
 can be undone with 'u'
 ```
+
+# Accidental Ctrl + Z
+
+I accidentally hit Ctrl + z in vim trying to undo something. how do I get back to my session. vim is merely suspended as as background process.
+
+To get back to your Vim session, type `fg` into your terminal and press Enter.
+
+Undo: Press `u` to undo your last action.Redo: Press `Ctrl + R` to redo an action you just broke.
+
+# Swap file recovery - if `fg` fails
+
+Open the file normally again by typing: `vim your_file_name`. Vim will show a warning screen stating that a swap file already exists. 
+* Press `r` to recover your unsaved data.
+* Once recovered, save the file using `:w`.
+* Exit Vim (:q) and delete the old swap file if prompted, or delete it manually so the warning stops appearing.
