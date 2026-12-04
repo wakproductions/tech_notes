@@ -43,3 +43,33 @@ You can also set the current AWS profile via environment variable:
 
 `AWS_PROFILE="myProfile"`
 
+# Restore volume from AMI
+
+1. Stop the EC2 instance: Go to Instances, select your instance, and click Instance state > Stop instance (you cannot swap a root volume while it is running). Note the instance's Availability Zone (e.g., us-east-1a).
+2. Create a volume from the snapshot:
+   • Go to Elastic Block Store > Snapshots and find the snapshot created by your AMI (check the description or timestamp).
+   • Select it, click Actions > Create volume from snapshot, and make sure you pick the exact same Availability Zone as your EC2 instance.
+3. Detach the corrupted root volume:
+   • Go to Elastic Block Store > Volumes, find the broken root volume attached to your stopped instance, and note its Device name (usually /dev/sda1 on Ubuntu AMIs).
+   • Select it and click Actions > Detach volume.
+4. Attach the restored volume:
+   • Select your newly created volume from Step 2 and click Actions > Attach volume.
+   • Choose your EC2 instance and enter the exact same Device name (/dev/sda1).
+5. Start the instance: Go back to Instances and start your server. Once you confirm everything boots properly, delete the old corrupted EBS volume so you aren't paying for both.
+
+### Expanding the volume
+
+After making the volume larger, check current size
+```
+df -h /
+lsblk
+```
+
+Extend the partition & file system
+```
+sudo growpart /dev/nvme0n1 1
+sudo resize2fs /dev/nvme0n1p1
+
+# confirm
+df -h /
+```
